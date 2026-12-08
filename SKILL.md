@@ -12,7 +12,7 @@ description: >-
 
 How to build a bot that operates an app by looking at the screen and tapping, and how to keep it running unattended while its owner keeps changing what it should do.
 
-This skill is distilled from real builds. An Android idle-game bot ran over wireless ADB for two days. An iPhone helper ran over WebDriverAgent and iPhone Mirroring for several weeks. The core rules are platform-neutral. Commands and measured numbers for each platform live in `platforms/`.
+This skill is distilled from real builds. An Android idle-game bot ran over wireless ADB for two days. An iPhone helper ran over WebDriverAgent and iPhone Mirroring for several weeks, and a later run reorganised a ~130-icon home screen under the owner's supervision. The core rules are platform-neutral. Commands and measured numbers for each platform live in `platforms/`.
 
 ## The idea in ten lines
 
@@ -39,6 +39,7 @@ This skill is distilled from real builds. An Android idle-game bot ran over wire
 | 5 | Stability and monitoring | `core/stability-and-monitoring.md` |
 | 6 | Working with the owner and changing requirements | `core/working-with-the-owner.md` |
 | 7 | Checklists | `core/checklists.md` |
+| 8 | What a run that needed 20+ owner corrections taught | `core/lessons-supervised-run.md` |
 
 In the Android build this came from, the order was nearly the reverse: decisions first, skeleton last. Most of the lost hours trace back to that.
 
@@ -47,7 +48,7 @@ In the Android build this came from, the order was nearly the reverse: decisions
 | Platform | Read the screen | Act | Note |
 |---|---|---|---|
 | Android | `screencap`, the APK's own data files | `adb shell input`, about 90 ms per tap, batchable | `platforms/android.md` |
-| iPhone | the WebDriverAgent accessibility tree, screenshots, the app's own traffic through a proxy the owner set up | WebDriverAgent gestures, 1–3 s per verified action, no batching | `platforms/iphone.md` |
+| iPhone | the WebDriverAgent accessibility tree, screenshots, the app's own traffic through a proxy the owner set up | WebDriverAgent gestures, 1–3 s per verified action, no batching | `platforms/iphone.md`; home screen: `platforms/iphone-home-screen.md` and `platforms/iphone-scripts/` |
 | Browser, desktop | the DOM or the accessibility tree | the automation tool's own actions | The core rules apply as written |
 
 ## The costliest mistakes
@@ -63,6 +64,9 @@ In the Android build this came from, the order was nearly the reverse: decisions
 | Acting on inferred consent for an outward action | A submission that could not be taken back | Explicit go, every time |
 | Stopping infrastructure the owner had come to depend on (a proxy) | The owner's phone lost internet at home | List it at setup; never stop it unasked |
 | Assuming background watchers survived a restart of the agent's own session | A run was dead for three days unnoticed | After any restart, check processes and run files first |
+| Planning from a guess instead of the usage data already on the paired computer | A whole layout rebuilt | Find the data first; give a reason for every choice |
+| Retrying after a check that read the wrong screen | Duplicated items | Read the real state before any retry; never retry blind |
+| Blind batches with checks per batch, not per action | The owner had to step in 20+ times in one run | One primitive, one check, one proof, then scale |
 
 ## Scope
 

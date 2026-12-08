@@ -12,6 +12,8 @@ The iPhone side of `core/recon.md` and `core/skeleton.md`. The numbers come from
 
 There is no Android-style batching. Design for few actions, each one checked.
 
+For the home screen itself (moving icons, folders, pages, the App Library), read `iphone-home-screen.md`; helpers are in `iphone-scripts/`.
+
 ## Connect and set up WebDriverAgent
 
 All [M]:
