@@ -19,6 +19,7 @@ The frame below is about 150 lines. It was added last in the build this came fro
 | `state.json` | Bot | Memory across cycles and restarts |
 | `heartbeat` | Bot, on every look at the screen or the tree, and during waits | "I am alive" |
 | `bot.lock` | Bot, at start | One instance only; holds the pid the supervisor checks |
+| `ocr.pid` | Bot, when it starts the OCR helper | The helper's pid, so the supervisor kills exactly that process |
 | `stop.flag` | You | Stop at the next safe point. Under the supervisor: reload the code. |
 | `supervisor.stop` | You | End the supervisor |
 | `<action>.flag` | You | A one-off order. The bot deletes it when it acts. |
@@ -61,6 +62,7 @@ Rules that came from failures:
 
 - **Stop only at a boundary.** A stop in the middle of a multi-tap action leaves the app in a state the next start does not expect.
 - **Exit when the app is not in front. Never relaunch it.** If the owner took the phone, the bot has no business taking it back.
+- **But tell who moved the focus.** The rule above is wrong when the app itself pushed another app to the front (an ad opening a store or a browser, a link, a share sheet): the bot then stops for good on something the owner never did. If our own last action opened another app within a few seconds, close that app without tapping inside it and bring ours back: on iPhone, WebDriverAgent `apps/terminate` then `apps/activate`; on Android, `am force-stop <package>` or Back, then the launcher intent. Never close system apps (a call, the lock screen) or anything the owner opened; when the owner may be using the phone, stop. A brief flash of the home screen or system UI (a banner, the Dynamic Island expanding) is not a focus loss: wait a few seconds before deciding.
 - **Save state after every phase**, not at exit. The bot will be killed.
 - **Cap each phase by time.** One screen with endless work must not starve the other.
 
@@ -116,6 +118,7 @@ def vision(im):
     for _ in range(3):
         if OCR_PROC is None or OCR_PROC.poll() is not None:
             OCR_PROC = subprocess.Popen([sys.executable, "ocr_worker.py"], stdin=PIPE, stdout=PIPE, text=True)
+            Path("ocr.pid").write_text(str(OCR_PROC.pid))       # the supervisor kills by pid, not by name
         try:
             OCR_PROC.stdin.write("data/ocr_tmp.bmp\n"); OCR_PROC.stdin.flush()
             if select.select([OCR_PROC.stdout], [], [], 25)[0]:     # 25 s of silence means it is stuck
@@ -135,6 +138,11 @@ def vision(im):
 #!/bin/zsh
 say() { echo "$(date +%H:%M:%S) SUPERVISOR: $1" >> bot.log; }
 alive() { [ -f bot.lock ] && kill -0 "$(cat bot.lock 2>/dev/null)" 2>/dev/null; }
+kill_helper() {                                   # by pid: a name pattern kills other people's helpers too
+  p=$(cat ocr.pid 2>/dev/null) || return 0
+  ps -p "$p" -o command= | grep -q ocr_worker.py && kill -9 "$p"   # a stale file may name a reused pid
+  rm -f ocr.pid
+}
 quick=0; started=0
 while true; do
   [ -f supervisor.stop ] && { rm -f supervisor.stop; say "stopped on request"; exit 0; }
@@ -142,11 +150,11 @@ while true; do
     if (( started )) && (( $(date +%s) - started < 45 )); then quick=$((quick + 1)); else quick=0; fi
     (( quick >= 3 )) && { say "the bot stopped within 45s three times: needs a look"; exit 1; }
     app_in_front || { sleep 15; continue; }       # the platform's focus check (platforms/<yours>.md)
-    pkill -9 -f 'ocr_worker.py'; touch heartbeat; say "starting the bot"
+    kill_helper; touch heartbeat; say "starting the bot"
     (python3 bot.py > bot_run.out 2>&1 &); started=$(date +%s); sleep 25; continue
   fi
   age=$(( $(date +%s) - $(stat -f %m heartbeat) ))          # macOS; Linux: stat -c %Y
-  (( age > 150 )) && { say "no sign of life for ${age}s: restarting"; kill -9 "$(cat bot.lock)"; pkill -9 -f 'ocr_worker.py'; started=0; }
+  (( age > 150 )) && { say "no sign of life for ${age}s: restarting"; kill -9 "$(cat bot.lock)"; kill_helper; started=0; }
   sleep 10
 done
 ```
@@ -160,7 +168,9 @@ What each part is for:
 | Three quick exits | A bug at start-up; restarting forever would hide it |
 | Focus check before starting | The owner has the phone; wait, do not fight for it |
 | Kill stray helpers | A helper left over from the killed bot |
-| PID from the lock file, not a name pattern | A pattern misses a bot started by full path or `uv run`, and matches shells and editors that mention the file |
+| PIDs from files, not a name pattern | A pattern misses a bot started by full path or `uv run`, matches shells and editors that mention the file, and on a shared machine kills other people's helpers |
+
+Let each process write its own pid, as the bot does in `bot.lock` and `ocr.pid`. `echo $! > pidfile` from a shell can silently write nothing in some sandboxed shells. Before a watchdog trusts any pid file, check with `ps` that it names the real process.
 
 ## Changing code while it runs
 

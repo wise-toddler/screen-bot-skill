@@ -12,7 +12,7 @@ description: >-
 
 How to build a bot that operates an app by looking at the screen and tapping, and how to keep it running unattended while its owner keeps changing what it should do.
 
-This skill is distilled from real builds. An Android idle-game bot ran over wireless ADB for two days. An iPhone helper ran over WebDriverAgent and iPhone Mirroring for several weeks, and a later run reorganised a ~130-icon home screen under the owner's supervision. The core rules are platform-neutral. Commands and measured numbers for each platform live in `platforms/`.
+This skill is distilled from real builds. An Android idle-game bot ran over wireless ADB for two days. An iPhone helper ran over WebDriverAgent and iPhone Mirroring for several weeks, and a later run reorganised a ~130-icon home screen under the owner's supervision. A turn-based strategy game bot played against AI opponents on both phones, and was tested over thousands of headless games. The core rules are platform-neutral. Commands and measured numbers for each platform live in `platforms/`.
 
 ## The idea in ten lines
 
@@ -20,7 +20,7 @@ This skill is distilled from real builds. An Android idle-game bot ran over wire
 2. Build the boring frame first: one loop, one log, one record file, a supervisor, a heartbeat, a way to reload.
 3. Read the app's structure where it exposes one (accessibility tree, DOM). Otherwise use colour and shape. Use OCR only for text.
 4. Never assume a tap worked. Never assume a coordinate is still valid.
-5. Rank what to do by value per cost, or, where a person decides, suggest and let them pick.
+5. Rank what to do by value per cost. Against opponents, search, and judge every change with paired tests. Where a person decides, suggest and let them pick.
 6. Put every risky or irreversible in-app action behind a gate, and say whether the gate is measured or guessed.
 7. Record everything, with numbers, so "why did it do that?" has an answer.
 8. Monitor outcomes, not just errors. A bot can run cleanly and be wrong for an hour.
@@ -35,7 +35,7 @@ This skill is distilled from real builds. An Android idle-game bot ran over wire
 | 1 | Recon: data, inputs, screen, what expires, who else uses the device | `core/recon.md`, then `platforms/<yours>.md` |
 | 2 | Skeleton: loop, log, records, supervisor, heartbeat, flags | `core/skeleton.md` |
 | 3 | Seeing and tapping | `core/seeing-and-tapping.md` |
-| 4 | Deciding: ranking for app economies, human-in-the-loop for everything else | `core/deciding.md` |
+| 4 | Deciding: ranking for app economies, search and paired tests against opponents, human-in-the-loop where a person decides | `core/deciding.md` |
 | 5 | Stability and monitoring | `core/stability-and-monitoring.md` |
 | 6 | Working with the owner and changing requirements | `core/working-with-the-owner.md` |
 | 7 | Checklists | `core/checklists.md` |
@@ -67,6 +67,7 @@ In the Android build this came from, the order was nearly the reverse: decisions
 | Planning from a guess instead of the usage data already on the paired computer | A whole layout rebuilt | Find the data first; give a reason for every choice |
 | Retrying after a check that read the wrong screen | Duplicated items | Read the real state before any retry; never retry blind |
 | Blind batches with checks per batch, not per action | The owner had to step in 20+ times in one run | One primitive, one check, one proof, then scale |
+| Judging a strategy change from a handful of games | Most of a day spent reading noise as effects | Paired games, a null arm, a sequential test (`core/deciding.md`, Against opponents) |
 
 ## Scope
 

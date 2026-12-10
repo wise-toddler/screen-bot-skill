@@ -58,6 +58,12 @@ When a reading matters and looks odd, save the crop. A correct value was once th
 **10. Re-anchor on ground truth.**
 Whatever the bot counts for itself will drift. Look for a mark on the screen that states the truth (a tick on finished items, a "max" label) and reconcile against it regularly. Counting those marks is also the right way to answer "how much is left?".
 
+**11. Know when it is your turn.**
+In turn-based apps, waiting for the other players is most of the run. A cheap, reliable signal: two screenshots one second apart, and the screen counts as settled when almost no pixels changed (under about 0.2% of pixels changed by more than a threshold, which ignores idle animations such as bobbing units). Only then check for dialogs and read the state. A wait on "has my turn come" alone hangs when a result dialog appears instead, so check for the end-of-game dialogs in the same loop, and give the wait a deadline.
+
+**12. A replay the app won't export can still be read.**
+Record it with a fixed camera and read it cell by cell. See Reading recordings, below.
+
 ## Tapping
 
 **1. Find the shortest action that works, then measure the miss rate.**
@@ -100,8 +106,26 @@ Before a batch, between chunks of a long one, and after. If the app is no longer
 **9. Hands off other people's things.**
 The phone is someone's phone. Messages, calls and dialogs that appear are theirs. The bot waits or stops; it does not dismiss, accept or decline.
 
+The app's own flow dialogs ("Level complete", "Winner: OK", "Continue?") are different: they are part of the run, and the bot's job. Left on screen "for the owner", they read as an unfinished job. Identify the dialog by its text, take a screenshot as evidence, then press its own OK or continue button. System dialogs, ads, and purchase, rating and store prompts stay hands-off.
+
 **10. Re-check the target before an outward action.**
 Between a suggestion and the tap that sends something, the screen can change. Re-read the target's identity first (a name and one piece of content). If it differs, send nothing.
+
+**11. Fast path only after the slow path has proven it.**
+Fixed-position taps are fast but blind. Use them only after the slow path (find the button by its text or tree label) has succeeded once in this app session. Fall back to the slow path the moment a fast tap's check fails. Check focus between fast taps too (8): a stray tap that opened another app must not be followed by more.
+
+**12. Check it is the same game, not just the same app.**
+One accidental tap by the owner loaded a different saved game, and the bot carried on with it as if it were its own. Keep one identity check the app itself reports (a game id, a turn counter, the player's colour) and compare it with what the bot expects before acting each turn. If it differs, stop and ask.
+
+## Reading recordings
+
+When the app shows a replay but won't export it, read the video.
+
+1. **Record with a fixed camera:** no zoom, no pan, and as fast as the device allows, without re-encoding (the iPhone settings are in `platforms/iphone.md`, Seeing).
+2. **Read the cells at fixed positions** (tiles, squares) from one full read of the first frame, against the known start. Then diff small patches per frame, mark a changed cell "pending", and re-read it only once it has settled. About 1,100 full-resolution frames took about a minute. Full-frame readers drifted, took hours, and lost the grid whenever the scene turned uniform.
+3. **The event time is not the change time.** A settled event lags the visible change by the animation plus the settle frames. For a "before" picture, step back to the last frame before the first changed pixel, not to the previous event.
+4. **Group the changes into turns** by actor, using the known turn order. Advance only to the next actor (or skip one when there are at least 2 changes), so one late-settling or misread cell cannot start a new turn: a naive version invented about 20% fake rounds. If the app applies a turn all at once, the order within it cannot be recovered: label it "inferred".
+5. **Verify by simulation.** Rebuild the position at any turn and replay it through the simulator: the rebuilt next position must match the recording.
 
 ## Keep only what a decision needs
 

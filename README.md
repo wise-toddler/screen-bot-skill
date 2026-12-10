@@ -20,7 +20,7 @@ Or copy this folder to `~/.claude/skills/screen-bot/`.
 | `core/recon.md` | What to find out before writing the bot: data, input, overlays, what expires, who else uses the device |
 | `core/skeleton.md` | Supervisor, loop, control files, lock, heartbeat, a killable OCR helper, live reload |
 | `core/seeing-and-tapping.md` | Rules for perception and action: tree first, verify every tap, never-tap lists, evidence retention |
-| `core/deciding.md` | Ranking and budgets for app economies; human-in-the-loop for apps where a person decides |
+| `core/deciding.md` | Ranking and budgets for app economies; search and paired tests for games against opponents; human-in-the-loop for apps where a person decides |
 | `core/stability-and-monitoring.md` | Failure classes and their defences; three layers of watching |
 | `core/working-with-the-owner.md` | Changing requirements; question vs instruction; outward actions; the owner's settings and infrastructure |
 | `core/checklists.md` | Checklists for each stage, and smells |

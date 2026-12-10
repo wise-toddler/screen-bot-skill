@@ -30,7 +30,18 @@ Every row happened at least once in a real run (Android or iPhone).
 | Another session drives the same device | Its start script killed ours | Check processes first; message the other session; take turns |
 | The owner's infrastructure was stopped | The phone lost internet when its proxy was turned off | Never stop it unasked; keep a teardown list |
 | The agent's own session restarted | Background watchers silently gone; a run dead for 3 days | After any restart, check processes and run files before assuming anything is alive |
+| The agent's own limits | The account behind the agent sessions reached its usage limit; every session would stop for days, the runs would not | Run long jobs detached (`nohup`, own process group), writing results to disk without the agent, and resumable from their output file |
 | Wrong data shown for an item | A "most recent" fallback showed another item's data | Match by content the screen shows; else show nothing |
+| A debug switch reset by an app restart | The export option was gone after the app restarted; the first unattended run stalled on the missing menu item | Probe every switch the bot relies on at start-up and after any app restart; fail with a message that names the switch |
+| The owner touched the phone mid-run | An accidental tap loaded another saved game; logs showed 2 touches where the bot sent 1 | Identity check every turn (`core/seeing-and-tapping.md`, Tapping 12). On any change the bot can't explain: stop all input, screenshot, report, wait. A lock file stops other agents, not the owner |
+| The bot's compute starves the owner's computer | At a load of ~94 on 15 cores the owner's editor window went black | Cap the total busy processes (about half the cores), start compute with `nice -n 15`, and watch swap as well as load: memory pressure caused the load as much as CPU did |
+| A sweep died on one bad item | One level that could not be loaded would have ended a 121-level run | Wrap each item, log the error as a row, continue; resume by skipping what the output file already has |
+| An open debugging port | A LAN server for hints answers anyone on the network | A random token in every request; bind only to what you need; stop it at the end (as for WebDriverAgent's port, `platforms/iphone.md`) |
+| Silence read as a hang | A long quiet phase (fast taps plus waits) looked like a stall and was killed | One log line before each phase. Start the bot with `faulthandler.register(signal.SIGUSR1)`, so `kill -USR1 <pid>` dumps the stacks without killing it |
+| Wireless ADB gone after the phone slept | Wi-Fi power saving dropped the connection while mDNS still advertised the old port; looping `adb connect` just failed | Probe with `nc -z <ip> <port>` and the ping latency; start a background "until the port opens" watcher and ask the owner to wake the phone |
+| A floating system overlay read as content | An accessibility floating button was read as 3 extra cells, which made a fake region and changed totals and thresholds | Reject readings far outside the main cluster, or mask known overlay zones; re-check totals against the app |
+| The soft keyboard over the app | An `input keyevent` popped the keyboard over the app | Check `dumpsys input_method \| grep mInputShown`; dismiss with Back (the keyboard consumes it) before the next tap |
+| Same input, different output | Re-evaluating a saved state disagreed with the live run | Usually hidden state, not randomness or load (here a per-run counter that reset). Restore all hidden state before blaming noise |
 
 ## Three layers of watching
 

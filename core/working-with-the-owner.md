@@ -58,6 +58,10 @@ Posting, submitting, sending, buying, reviewing: anything that speaks in the own
 
 In the build this came from, one form was submitted on inferred consent and could not be withdrawn. The next one was drafted in place and the owner pressed Submit. The second way took one more message and no apology.
 
+## Offer a hint mode first
+
+Before full auto-play, ship the same engine as a hint: the owner presses a phone shortcut, a screenshot goes to a small server on the computer, and the best move comes back as a picture. It is useful on day one, nothing acts in the owner's name, and the owner's own games become test data. Use the same code path as auto mode, so hints and auto-play never drift apart. Protect the server with a token (the open-port row in `core/stability-and-monitoring.md`).
+
 ## Things on the device that are not yours
 
 - Notifications, calls, messages: do not open, dismiss, accept or decline. Wait or stop.
@@ -71,6 +75,13 @@ In the build this came from, one form was submitted on inferred consent and coul
 - **System and security settings** (trusting a certificate, proxy settings, local-network permission, auto-lock, Do Not Disturb or Focus): open the settings pane, and let the owner tap.
 - **Infrastructure the owner now depends on** (a proxy, a trusted certificate, a VPN, an automation runner): list it when you set it up, keep a teardown list, and never stop any of it without asking.
 - **A shared device:** if another agent or session also drives the phone, check before starting, tell it, and say when you are done.
+
+## When several agents share the work
+
+- One agent drives the device. The coordinating agent does not do device work itself.
+- A device lock file (who, why, since when) is checked before any device action, beside the process check.
+- Results go to files any agent can read. Progress reports go to the owner only at milestones.
+- Every compute job states its process budget, and the team's total stays under a cap the owner's computer can carry.
 
 ## Measured, inferred, guessed
 
@@ -97,6 +108,8 @@ If the bot is about to do something an onlooker would read as a malfunction (rep
 ## Report shape
 
 When asked for status, lead with whether it is fine, then the few numbers that matter, then anything the owner has to do. When something went wrong, lead with that. Keep working state (what you tried, the scaffolding) out of it.
+
+For "show me what it did", give one self-contained HTML viewer, not logs: the board or screen as SVG; stepping by round by default, per action behind a toggle; the bot's game and the owner's own side by side, where there is one; a small table and mini charts with a cursor; plans in plain words; buttons that jump to the key moments. A first version that stepped per action was called unreadable.
 
 ## Keep the owner out of process work
 

@@ -37,7 +37,13 @@ Then look, in this order:
 
 Engine hints from library names: `libyoyo.so` is GameMaker, `libunity.so` and `libil2cpp.so` are Unity, `libgodot_android.so` is Godot, `libUE4.so` or `libUnreal.so` is Unreal.
 
-What you usually cannot get without root: the save file. `run-as` only works on debuggable apps. Plan to read live state off the screen and static rules out of the files.
+What you usually cannot get without root is the save file: `run-as` only works on debuggable apps. But many apps hand out their full state another way. Look for these before planning to read live state off the screen:
+
+- a debug or developer menu with an "export", "copy level" or "share" item (some games hide it behind a secret gesture);
+- an export that lands on the clipboard, or in `adb logcat`, because some engines print it to standard output;
+- a replay or "share game" code.
+
+In a turn-based strategy build, one such export replaced a whole screen reader: the exact board, every unit, every player's money. Two cautions. The export can hold what the screen hides (`core/recon.md`, 1b). Debug switches are often not saved, so they turn off after every app restart (the failure table in `core/stability-and-monitoring.md`). Static rules still come out of the files.
 
 **Verify before you trust.** A table is only useful once it matches the screen. Take every on-screen value you have already read and fit it against the table. In the build this came from, a price formula was accepted only after it reproduced 167 prices seen on screen, and a decoded table only after it matched every value the bot had measured.
 
@@ -59,6 +65,7 @@ Test these by hand before building on them.
 | Can inputs be chained in one `adb shell` call? | Four times faster per tap than one call each | Yes: `input swipe x y x y 40 ; input swipe ...` |
 | What does a long-press do, besides the obvious? | Side effects move things | It opened a panel, and under some conditions scrolled the view |
 | Pinch and drag | You will need to normalize zoom | `input` cannot pinch. A monkey script with `PinchZoom(...)` can. Raw `sendevent` was denied. |
+| Can you zoom without a touch? | A touch can select or move something | `input mouse scroll X Y --axis VSCROLL,-1` drove a game engine's mouse-wheel zoom (libGDX and others) with no touch at all. Fit the whole scene before reading; never tap positions extrapolated off-screen |
 | Do all input paths agree on coordinates? | Rotation can break one of them | Monkey `Tap` landed in the wrong place on a rotated display; `input` was correct |
 | Which taps change a mode? | You must undo it | Any tap on the play field switched an auto feature to manual |
 
@@ -113,3 +120,7 @@ The `timeout=40` on every `adb` call matters: a dropped Wi-Fi connection otherwi
 - **Keep the screen on** while plugged in: `adb shell svc power stayon usb` (or `true`). Note the old setting first, and restore it when the run ends.
 - **Charger.** A screen that stays on drains the battery. Log `adb shell dumpsys battery` now and then, and stop cleanly below a floor you choose.
 - **Do Not Disturb**, if the owner agrees, keeps banners off the app's top buttons.
+
+## 7. One driver API for both phones
+
+The helpers above already match the skeleton's names. Go one step further: give the Android driver the same names and arguments as the iPhone client (`iphone-scripts/wda.py`: `foreground`, `screenshot`, `tap`, ...), and scale screenshots and coordinates to one reference resolution. The bot's code then runs on either phone unchanged; only the driver module changes. In a turn-based strategy build, a shim of about 120 lines let an iPhone bot play a full game on Android on its first run.

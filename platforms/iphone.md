@@ -39,12 +39,14 @@ App Store binaries are encrypted and the app sandbox is unreadable without a jai
    - Apps that pin certificates won't work [G].
    - The app prefetches and caches, so for cached items the proxy saw nothing. Fall back to the tree's text [M].
    - Observe only what the app itself fetches. Never call its API or content servers yourself.
+3. **The app's own export**, if it has one (a debug menu, a share code; see `android.md`, section 2). Copied on the phone, Universal Clipboard brings it to the paired Mac in about a second [M].
 
 ## Seeing
 
 - **On normal UIKit/SwiftUI apps, the tree beats colour and OCR.** Find rows by element name or label, never by coordinates. An info banner that reappears shifts the layout [M].
 - **Off-screen elements stay in the tree** with `visible=false` and a y outside the screen. That tells you which way to scroll [M].
-- **Games and canvas apps** probably expose no tree, so use colour and shape as in `core/` [G].
+- **Games and canvas apps draw on a canvas and expose no tree** [M, one game]. There, use the app's own export first (if it has one), then colour and shape on screenshots, then OCR for menu text. Screenshots took about a second each in that build [M], so verify an action with one small screenshot, not a full read.
+- **Recording the screen fast:** set WDA's `mjpegServerFramerate` to 30 through `/appium/settings`, and copy the stream without re-encoding: `ffmpeg -f mjpeg -i <mjpeg url> -c:v copy out.mjpeg` [M]. Reading the recording: `core/seeing-and-tapping.md`, Reading recordings.
 - **WDA coordinates are points** (up to about 440 × 956 on the test phone) [M]. Screenshots are pixels at 3× [I].
 - **iPhone Mirroring:** work from app names, never cached coordinates, because the grid reflows after every operation [M]. Map coordinates from the window's content rect to phone points, and re-read the window rect each time [I].
 
@@ -132,7 +134,7 @@ These rules came from the owner and are enforced in code where possible:
 | `in_app()` via `dumpsys` | `/wda/activeAppInfo` bundle id [M] |
 | Heartbeat on every screenshot | Heartbeat on every tree read, because screenshots may be banned for privacy |
 | Fast batches, reconcile after each batch | No batching; verify each action |
-| "Never relaunch the app" | Open it when the owner starts a session; if focus is lost mid-run, stop and don't take it back |
+| "Never relaunch the app" | Open it when the owner starts a session; if focus is lost mid-run, stop and don't take it back. The one exception: our own last tap opened another app (an ad, a store page), which `apps/terminate` then `apps/activate` undo (`core/skeleton.md`) |
 | Colour and shape first | Tree first; colour, shape and OCR only when the tree is empty |
 | Battery: the screen stays on and drains the phone | The opposite risk: the screen locks and everything stops. Auto-Lock Never (set by the owner) plus a lock watcher |
 | Do Not Disturb | A Focus mode, set by the owner |
